@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Holding, Report
 from app.schemas import AllocationSlice, DashboardOut, HoldingWithMetrics
+from app.services.fx import get_rate
 from app.services.prices import CACHE_MINUTES, get_cached_prices, refresh_prices
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
@@ -80,6 +81,9 @@ def get_dashboard(db: Session = Depends(get_db)):
                 quantity=h.quantity,
                 cost_basis=h.cost_basis,
                 purchase_date=h.purchase_date,
+                sector=h.sector,
+                country=h.country,
+                currency=h.currency,
                 created_at=h.created_at,
                 updated_at=h.updated_at,
                 current_price=current_price,
@@ -106,6 +110,8 @@ def get_dashboard(db: Session = Depends(get_db)):
         for asset_type, value in sorted(allocation_totals.items(), key=lambda kv: -kv[1])
     ]
 
+    usd_to_cad_rate = get_rate(db, "USD", "CAD")
+
     return DashboardOut(
         total_value=total_value,
         total_cost=total_cost,
@@ -114,4 +120,5 @@ def get_dashboard(db: Session = Depends(get_db)):
         holdings=holdings_out,
         allocation=allocation,
         prices_stale=prices_stale,
+        usd_to_cad_rate=usd_to_cad_rate,
     )

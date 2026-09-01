@@ -18,10 +18,8 @@ import ReportsModal from './components/ReportsModal'
 import ResearchInboxModal from './components/ResearchInboxModal'
 import AllocationChart from './components/AllocationChart'
 import HistoryChart from './components/HistoryChart'
-
-function fmtCurrency(v) {
-  return (v ?? 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' })
-}
+import PortfolioAnalysis from './components/PortfolioAnalysis'
+import { convertAmount, formatMoney } from './currency'
 
 function fmtPct(v) {
   return `${(v ?? 0) >= 0 ? '+' : ''}${(v ?? 0).toFixed(2)}%`
@@ -57,6 +55,10 @@ export default function App() {
   const [importBusy, setImportBusy] = useState(false)
   const [importMessage, setImportMessage] = useState(null)
 
+  const [currency, setCurrency] = useState('USD')
+  const fxRate = dashboard?.usd_to_cad_rate
+  const fmt = (v) => formatMoney(convertAmount(v, currency, fxRate), currency)
+
   const loadDashboard = async () => {
     try {
       const data = await getDashboard()
@@ -78,6 +80,7 @@ export default function App() {
   }
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- these functions start asynchronous API reads
     loadDashboard()
     loadHistory()
   }, [])
@@ -155,7 +158,22 @@ export default function App() {
           <h1 className="text-2xl font-bold text-slate-900">Moneytool</h1>
           <p className="text-sm text-slate-500">Your personal portfolio, tracked locally.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-md border border-slate-300 bg-white p-0.5 text-xs font-medium">
+            {['USD', 'CAD'].map((c) => (
+              <button
+                key={c}
+                onClick={() => setCurrency(c)}
+                disabled={c === 'CAD' && !fxRate}
+                title={c === 'CAD' && !fxRate ? 'FX rate not loaded yet' : undefined}
+                className={`rounded px-2.5 py-1.5 disabled:cursor-not-allowed disabled:opacity-40 ${
+                  currency === c ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
           <button
             onClick={() => setResearchInboxOpen(true)}
             disabled={!dashboard?.holdings?.length}
@@ -198,12 +216,18 @@ export default function App() {
             </div>
           )}
 
+          {currency === 'CAD' && fxRate && (
+            <p className="mb-2 text-xs text-slate-400">
+              Converted at 1 USD = {fxRate.toFixed(4)} CAD. Moneytool prices everything in USD internally; this is a display-only conversion.
+            </p>
+          )}
+
           <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <StatTile label="Total value" value={fmtCurrency(dashboard.total_value)} />
-            <StatTile label="Total cost basis" value={fmtCurrency(dashboard.total_cost)} />
+            <StatTile label="Total value" value={fmt(dashboard.total_value)} />
+            <StatTile label="Total cost basis" value={fmt(dashboard.total_cost)} />
             <StatTile
               label="Total gain / loss"
-              value={fmtCurrency(dashboard.total_gain_loss)}
+              value={fmt(dashboard.total_gain_loss)}
               sub={fmtPct(dashboard.total_gain_loss_pct)}
               tone={dashboard.total_gain_loss >= 0 ? 'gain' : 'loss'}
             />
@@ -212,7 +236,7 @@ export default function App() {
           <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div className="rounded-xl border border-slate-200 bg-white p-5">
               <h2 className="mb-2 text-sm font-semibold text-slate-700">Allocation by asset type</h2>
-              <AllocationChart allocation={dashboard.allocation} />
+              <AllocationChart allocation={dashboard.allocation} currency={currency} fxRate={fxRate} />
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-5">
               <div className="mb-2 flex items-center justify-between">
@@ -224,9 +248,11 @@ export default function App() {
                   Snapshot today
                 </button>
               </div>
-              <HistoryChart history={history} />
+              <HistoryChart history={history} currency={currency} fxRate={fxRate} />
             </div>
           </div>
+
+          <PortfolioAnalysis onAnalysisComplete={loadDashboard} currency={currency} fxRate={fxRate} />
 
           <div className="mb-6 rounded-xl border border-slate-200 bg-white p-5">
             <div className="mb-2 flex items-center justify-between">
@@ -273,6 +299,8 @@ export default function App() {
             }}
             onDelete={handleDelete}
             onOpenReports={setReportsHolding}
+            currency={currency}
+            fxRate={fxRate}
           />
         </>
       )}

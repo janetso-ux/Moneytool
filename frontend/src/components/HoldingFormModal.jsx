@@ -9,6 +9,9 @@ const emptyForm = {
   quantity: '',
   cost_basis: '',
   purchase_date: '',
+  sector: '',
+  country: '',
+  currency: 'USD',
 }
 
 export default function HoldingFormModal({ initial, onClose, onSubmit }) {
@@ -21,6 +24,9 @@ export default function HoldingFormModal({ initial, onClose, onSubmit }) {
           quantity: initial.quantity,
           cost_basis: initial.cost_basis,
           purchase_date: initial.purchase_date || '',
+          sector: initial.sector || '',
+          country: initial.country || '',
+          currency: initial.currency || 'USD',
         }
       : emptyForm,
   )
@@ -41,6 +47,9 @@ export default function HoldingFormModal({ initial, onClose, onSubmit }) {
         quantity: parseFloat(form.quantity),
         cost_basis: parseFloat(form.cost_basis),
         purchase_date: form.purchase_date || null,
+        sector: form.sector.trim() || null,
+        country: form.country.trim() || null,
+        currency: form.currency.trim().toUpperCase() || null,
       })
     } catch (err) {
       setError(err?.response?.data?.detail || err.message || 'Failed to save')
@@ -122,6 +131,34 @@ export default function HoldingFormModal({ initial, onClose, onSubmit }) {
                 value={form.purchase_date}
                 onChange={update('purchase_date')}
                 className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600">Sector</label>
+              <input
+                value={form.sector}
+                onChange={update('sector')}
+                placeholder="Technology"
+                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600">Country</label>
+              <input
+                value={form.country}
+                onChange={update('country')}
+                placeholder="United States"
+                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600">Currency</label>
+              <input
+                value={form.currency}
+                onChange={update('currency')}
+                maxLength={3}
+                placeholder="USD"
+                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm uppercase focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               />
             </div>
           </div>

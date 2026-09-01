@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -35,3 +35,15 @@ def init_db():
     from app import models  # noqa: F401  (ensure models are registered)
 
     Base.metadata.create_all(bind=engine)
+    # Lightweight migrations for this local SQLite app. create_all() does not
+    # add new columns to an existing table.
+    columns = {column["name"] for column in inspect(engine).get_columns("holdings")}
+    additions = {
+        "sector": "VARCHAR",
+        "country": "VARCHAR",
+        "currency": "VARCHAR",
+    }
+    with engine.begin() as connection:
+        for name, sql_type in additions.items():
+            if name not in columns:
+                connection.execute(text(f"ALTER TABLE holdings ADD COLUMN {name} {sql_type}"))

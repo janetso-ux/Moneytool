@@ -1,10 +1,7 @@
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { convertAmount, formatMoney } from '../currency'
 
-function formatCurrency(value) {
-  return value.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
-}
-
-export default function HistoryChart({ history }) {
+export default function HistoryChart({ history, currency = 'USD', fxRate }) {
   if (!history || history.length < 2) {
     return (
       <div className="flex h-56 items-center justify-center text-sm text-slate-400">
@@ -13,7 +10,12 @@ export default function HistoryChart({ history }) {
     )
   }
 
-  const data = history.map((h) => ({ date: h.snapshot_date, value: h.total_value, cost: h.total_cost }))
+  const fmt = (v) => formatMoney(convertAmount(v, currency, fxRate), currency)
+  const data = history.map((h) => ({
+    date: h.snapshot_date,
+    value: convertAmount(h.total_value, currency, fxRate),
+    cost: convertAmount(h.total_cost, currency, fxRate),
+  }))
 
   return (
     <ResponsiveContainer width="100%" height={224}>
@@ -30,10 +32,10 @@ export default function HistoryChart({ history }) {
           tick={{ fontSize: 12, fill: '#64748b' }}
           tickLine={false}
           axisLine={false}
-          tickFormatter={(v) => formatCurrency(v)}
+          tickFormatter={(v) => fmt(v)}
           width={80}
         />
-        <Tooltip formatter={(value) => formatCurrency(value)} contentStyle={{ borderRadius: 8, fontSize: 13 }} />
+        <Tooltip formatter={(value) => fmt(value)} contentStyle={{ borderRadius: 8, fontSize: 13 }} />
         <Area type="monotone" dataKey="value" stroke="#0072B2" strokeWidth={2} fill="url(#valueFill)" name="Portfolio value" />
       </AreaChart>
     </ResponsiveContainer>

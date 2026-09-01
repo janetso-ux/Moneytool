@@ -34,6 +34,10 @@ export const analyzeArchivedReport = (holdingId, reportId) =>
 export const getPortfolioSummary = () => client.get('/portfolio/summary').then((r) => r.data)
 export const getPortfolioHistory = () => client.get('/portfolio/history').then((r) => r.data)
 export const createSnapshot = () => client.post('/portfolio/snapshot').then((r) => r.data)
+export const getPortfolioAnalysis = (benchmark = 'SPY', refreshMetadata = false) =>
+  client
+    .get('/portfolio/analysis', { params: { benchmark, refresh_metadata: refreshMetadata } })
+    .then((r) => r.data)
 export const exportCsvUrl = '/api/portfolio/export'
 export const importCsv = (file) => {
   const formData = new FormData()

@@ -15,7 +15,10 @@ from app.services.prices import get_cached_prices, refresh_prices
 
 router = APIRouter(prefix="/api/portfolio", tags=["portfolio"])
 
-CSV_FIELDS = ["name", "ticker", "asset_type", "quantity", "cost_basis", "purchase_date"]
+CSV_FIELDS = [
+    "name", "ticker", "asset_type", "quantity", "cost_basis", "purchase_date",
+    "sector", "country", "currency",
+]
 
 
 @router.get("/export")
@@ -33,6 +36,9 @@ def export_csv(db: Session = Depends(get_db)):
             "quantity": h.quantity,
             "cost_basis": h.cost_basis,
             "purchase_date": h.purchase_date.isoformat() if h.purchase_date else "",
+            "sector": h.sector or "",
+            "country": h.country or "",
+            "currency": h.currency or "",
         })
     buffer.seek(0)
     return StreamingResponse(
@@ -68,6 +74,9 @@ async def import_csv(file: UploadFile = File(...), db: Session = Depends(get_db)
                 quantity=float(row["quantity"]),
                 cost_basis=float(row["cost_basis"]),
                 purchase_date=purchase_date,
+                sector=row.get("sector") or None,
+                country=row.get("country") or None,
+                currency=row.get("currency") or None,
             )
             holding = Holding(**validated.model_dump())
             db.add(holding)
@@ -160,6 +169,9 @@ def get_portfolio_summary(db: Session = Depends(get_db)):
             "current_price": current_price,
             "market_value": market_value,
             "gain_loss": gain_loss,
+            "sector": h.sector,
+            "country": h.country,
+            "currency": h.currency,
         })
 
     # Latest report summary per holding, if any.

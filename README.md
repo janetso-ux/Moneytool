@@ -64,6 +64,11 @@ just calls relative `/api/...` paths — no CORS configuration to worry about.
 - **Dashboard** — total value, total cost basis, total gain/loss ($ and %),
   a full holdings table with per-position gain/loss, and a donut chart of
   allocation by asset type.
+- **Risk and exposure analysis** — one-year annualized volatility and return,
+  maximum drawdown, beta/correlation versus a configurable benchmark, Sharpe
+  and Sortino ratios, concentration risk, and sector/country/currency
+  breakdowns. Market metadata is filled automatically where available and can
+  be corrected manually on each holding.
 - **Research reports** — use the portfolio-wide weekly research inbox or open a
   single holding to paste text/upload one or more `.txt`/`.pdf` reports.
   Claude extracts a structured summary, rating, price target, thesis, risks,
@@ -83,7 +88,7 @@ just calls relative `/api/...` paths — no CORS configuration to worry about.
 ## Data model
 
 - `holdings` — id, name, ticker, asset_type, quantity, **cost_basis (per
-  unit, not total)**, purchase_date
+  unit, not total)**, purchase_date, sector, country, currency
 - `price_cache` — ticker, price, last_updated
 - `reports` — id, holding_id, raw_text, analysis_json, source_filename,
   created_at

@@ -35,6 +35,9 @@ class Holding(Base):
     # Cost basis is PER UNIT (average price paid per share/coin), not total.
     cost_basis = Column(Float, nullable=False)
     purchase_date = Column(Date, nullable=True)
+    sector = Column(String, nullable=True)
+    country = Column(String, nullable=True)
+    currency = Column(String, nullable=True)
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
@@ -72,3 +75,11 @@ class PortfolioSnapshot(Base):
     total_value = Column(Float, nullable=False)
     total_cost = Column(Float, nullable=False)
     created_at = Column(DateTime, server_default=func.now())
+
+
+class FxRate(Base):
+    __tablename__ = "fx_rates"
+
+    pair = Column(String, primary_key=True)  # e.g. "USD_CAD"
+    rate = Column(Float, nullable=False)
+    last_updated = Column(DateTime, server_default=func.now(), onupdate=func.now())

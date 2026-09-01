@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import init_db
-from app.routers import dashboard, holdings, portfolio, prices, reports
+from app.routers import analysis, dashboard, holdings, portfolio, prices, reports
 
 app = FastAPI(title="Moneytool Portfolio Tracker", version="0.1.0")
 
@@ -32,6 +32,7 @@ app.include_router(prices.router)
 app.include_router(dashboard.router)
 app.include_router(reports.router)
 app.include_router(portfolio.router)
+app.include_router(analysis.router)
 
 
 @app.get("/api/health")

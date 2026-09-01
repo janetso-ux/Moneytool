@@ -17,6 +17,9 @@ class HoldingBase(BaseModel):
     quantity: float = Field(gt=0)
     cost_basis: float = Field(ge=0, description="Cost basis PER UNIT")
     purchase_date: Optional[date] = None
+    sector: Optional[str] = Field(default=None, max_length=100)
+    country: Optional[str] = Field(default=None, max_length=100)
+    currency: Optional[str] = Field(default=None, min_length=3, max_length=3)
 
     @field_validator("name", "ticker")
     @classmethod
@@ -25,6 +28,19 @@ class HoldingBase(BaseModel):
         if not value:
             raise ValueError("must not be blank")
         return value
+
+    @field_validator("sector", "country", "currency")
+    @classmethod
+    def normalize_optional_metadata(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+    @field_validator("currency")
+    @classmethod
+    def uppercase_currency(cls, value: Optional[str]) -> Optional[str]:
+        return value.upper() if value else value
 
 
 class HoldingCreate(HoldingBase):
@@ -40,6 +56,9 @@ class HoldingUpdate(BaseModel):
     quantity: Optional[float] = Field(default=None, gt=0)
     cost_basis: Optional[float] = Field(default=None, ge=0)
     purchase_date: Optional[date] = None
+    sector: Optional[str] = Field(default=None, max_length=100)
+    country: Optional[str] = Field(default=None, max_length=100)
+    currency: Optional[str] = Field(default=None, min_length=3, max_length=3)
 
 
 class HoldingOut(HoldingBase):
@@ -76,6 +95,7 @@ class DashboardOut(BaseModel):
     holdings: List[HoldingWithMetrics]
     allocation: List[AllocationSlice]
     prices_stale: bool
+    usd_to_cad_rate: Optional[float] = None
 
 
 # ---------- Prices ----------
@@ -136,3 +156,45 @@ class SnapshotOut(BaseModel):
 class SnapshotCreateOut(BaseModel):
     snapshot: SnapshotOut
     created: bool
+
+
+# ---------- Portfolio analysis ----------
+
+class BreakdownSlice(BaseModel):
+    label: str
+    value: float
+    pct: float
+
+
+class RiskMetrics(BaseModel):
+    annualized_return_pct: Optional[float] = None
+    annualized_volatility_pct: Optional[float] = None
+    max_drawdown_pct: Optional[float] = None
+    sharpe_ratio: Optional[float] = None
+    sortino_ratio: Optional[float] = None
+    beta: Optional[float] = None
+    benchmark_return_pct: Optional[float] = None
+    benchmark_correlation: Optional[float] = None
+    observations: int = 0
+    period_start: Optional[date] = None
+    period_end: Optional[date] = None
+
+
+class ConcentrationMetrics(BaseModel):
+    largest_holding_pct: float
+    top_three_pct: float
+    hhi: float
+    effective_holdings: float
+    level: str
+
+
+class PortfolioAnalysisOut(BaseModel):
+    benchmark: str
+    risk: RiskMetrics
+    concentration: ConcentrationMetrics
+    sector_allocation: List[BreakdownSlice]
+    country_allocation: List[BreakdownSlice]
+    currency_allocation: List[BreakdownSlice]
+    sector_coverage_pct: float
+    history_coverage_pct: float
+    warnings: List[str]

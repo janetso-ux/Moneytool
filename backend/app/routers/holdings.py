@@ -39,6 +39,8 @@ def update_holding(holding_id: int, payload: HoldingUpdate, db: Session = Depend
     updates = payload.model_dump(exclude_unset=True)
     if "ticker" in updates and updates["ticker"]:
         updates["ticker"] = updates["ticker"].upper().strip()
+    if "currency" in updates and updates["currency"]:
+        updates["currency"] = updates["currency"].upper().strip()
     for key, value in updates.items():
         setattr(holding, key, value)
     db.commit()
