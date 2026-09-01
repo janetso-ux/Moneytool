@@ -88,11 +88,21 @@ def create_snapshot(db: Session = Depends(get_db)):
 
     total_value = 0.0
     total_cost = 0.0
+    missing_prices: list[str] = []
     for h in holdings:
         row = price_rows.get(h.ticker)
         if row and row.price is not None:
             total_value += row.price * h.quantity
+        else:
+            missing_prices.append(h.ticker)
         total_cost += h.quantity * h.cost_basis
+
+    if missing_prices:
+        raise HTTPException(
+            409,
+            "Cannot create an accurate snapshot; missing prices for: "
+            + ", ".join(sorted(set(missing_prices))),
+        )
 
     today = date.today()
     existing = (
