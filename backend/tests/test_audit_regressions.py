@@ -30,7 +30,7 @@ class AuditRegressionTests(unittest.TestCase):
     def test_missing_price_is_not_counted_as_a_total_loss(self, _refresh):
         priced = Holding(
             name="Priced", ticker="GOOD", asset_type=AssetType.STOCK,
-            quantity=1, cost_basis=100,
+            quantity=1, cost_basis=100, sector="Technology",
         )
         missing = Holding(
             name="Missing", ticker="MISS", asset_type=AssetType.STOCK,
@@ -45,6 +45,8 @@ class AuditRegressionTests(unittest.TestCase):
         self.assertEqual(result.total_value, 150)
         self.assertEqual(result.total_gain_loss, 50)
         self.assertEqual(result.total_gain_loss_pct, 50)
+        self.assertEqual(result.sector_allocation[0].label, "Technology")
+        self.assertEqual(result.sector_coverage_pct, 100)
 
     @patch("app.routers.reports.analyze_report", side_effect=RuntimeError("offline"))
     def test_report_is_archived_when_ai_enrichment_fails(self, _analyze):

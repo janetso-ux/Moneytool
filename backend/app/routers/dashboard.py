@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Holding, Report
-from app.schemas import AllocationSlice, DashboardOut, HoldingWithMetrics
+from app.schemas import AllocationSlice, DashboardOut, HoldingWithMetrics, SectorAllocationSlice
 from app.services.fx import get_rate
 from app.services.prices import CACHE_MINUTES, get_cached_prices, refresh_prices
 
@@ -34,6 +34,8 @@ def get_dashboard(db: Session = Depends(get_db)):
     priced_cost = 0.0
     priced_gain_loss = 0.0
     allocation_totals: dict[str, float] = {}
+    sector_totals: dict[str, float] = {}
+    sector_covered_value = 0.0
     holdings_out: list[HoldingWithMetrics] = []
     prices_stale = False
     now = datetime.now(timezone.utc)
@@ -59,6 +61,10 @@ def get_dashboard(db: Session = Depends(get_db)):
             allocation_totals[h.asset_type.value] = (
                 allocation_totals.get(h.asset_type.value, 0.0) + market_value
             )
+            sector = h.sector or "Unknown"
+            sector_totals[sector] = sector_totals.get(sector, 0.0) + market_value
+            if h.sector:
+                sector_covered_value += market_value
         total_cost += total_cost_for_holding
 
         if price_last_updated:
@@ -109,6 +115,14 @@ def get_dashboard(db: Session = Depends(get_db)):
         )
         for asset_type, value in sorted(allocation_totals.items(), key=lambda kv: -kv[1])
     ]
+    sector_allocation = [
+        SectorAllocationSlice(
+            label=sector,
+            value=value,
+            pct=(value / total_value * 100) if total_value > 0 else 0.0,
+        )
+        for sector, value in sorted(sector_totals.items(), key=lambda item: -item[1])
+    ]
 
     usd_to_cad_rate = get_rate(db, "USD", "CAD")
 
@@ -119,6 +133,8 @@ def get_dashboard(db: Session = Depends(get_db)):
         total_gain_loss_pct=total_gain_loss_pct,
         holdings=holdings_out,
         allocation=allocation,
+        sector_allocation=sector_allocation,
+        sector_coverage_pct=(sector_covered_value / total_value * 100) if total_value > 0 else 0.0,
         prices_stale=prices_stale,
         usd_to_cad_rate=usd_to_cad_rate,
     )

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { apiErrorMessage, getPortfolioAnalysis } from '../api'
 import BreakdownBars from './BreakdownBars'
-import SectorAllocationChart from './SectorAllocationChart'
 
 function metric(value, suffix = '', digits = 2) {
   return value === null || value === undefined ? '—' : `${Number(value).toFixed(digits)}${suffix}`
@@ -109,13 +108,7 @@ export default function PortfolioAnalysis({ onAnalysisComplete, currency = 'USD'
             <RiskTile label="Effective holdings" value={metric(analysis.concentration.effective_holdings, '', 1)} note="Diversification-adjusted count" />
           </div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <div className="rounded-lg border border-slate-200 p-4">
-              <h3 className="mb-3 text-sm font-semibold text-slate-700">
-                Sector · {analysis.sector_coverage_pct.toFixed(0)}% classified
-              </h3>
-              <SectorAllocationChart slices={analysis.sector_allocation} currency={currency} fxRate={fxRate} />
-            </div>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <BreakdownBars title="Holding domicile" items={analysis.country_allocation} currency={currency} fxRate={fxRate} />
             <BreakdownBars title="Quote currency" items={analysis.currency_allocation} currency={currency} fxRate={fxRate} />
           </div>

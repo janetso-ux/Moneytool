@@ -17,6 +17,7 @@ import HoldingFormModal from './components/HoldingFormModal'
 import ReportsModal from './components/ReportsModal'
 import ResearchInboxModal from './components/ResearchInboxModal'
 import AllocationChart from './components/AllocationChart'
+import SectorAllocationChart from './components/SectorAllocationChart'
 import HistoryChart from './components/HistoryChart'
 import PortfolioAnalysis from './components/PortfolioAnalysis'
 import { convertAmount, formatMoney } from './currency'
@@ -56,6 +57,7 @@ export default function App() {
   const [importMessage, setImportMessage] = useState(null)
 
   const [currency, setCurrency] = useState('USD')
+  const [allocationView, setAllocationView] = useState('asset')
   const fxRate = dashboard?.usd_to_cad_rate
   const fmt = (v) => formatMoney(convertAmount(v, currency, fxRate), currency)
 
@@ -235,8 +237,37 @@ export default function App() {
 
           <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <h2 className="mb-2 text-sm font-semibold text-slate-700">Allocation by asset type</h2>
-              <AllocationChart allocation={dashboard.allocation} currency={currency} fxRate={fxRate} />
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-slate-700">Portfolio allocation</h2>
+                <div className="flex rounded-md border border-slate-300 bg-white p-0.5 text-xs font-medium">
+                  <button
+                    type="button"
+                    onClick={() => setAllocationView('asset')}
+                    aria-pressed={allocationView === 'asset'}
+                    className={`rounded px-2.5 py-1 ${allocationView === 'asset' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
+                  >
+                    Asset type
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAllocationView('sector')}
+                    aria-pressed={allocationView === 'sector'}
+                    className={`rounded px-2.5 py-1 ${allocationView === 'sector' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
+                  >
+                    Sector
+                  </button>
+                </div>
+              </div>
+              {allocationView === 'asset' ? (
+                <AllocationChart allocation={dashboard.allocation} currency={currency} fxRate={fxRate} />
+              ) : (
+                <div>
+                  <SectorAllocationChart slices={dashboard.sector_allocation} currency={currency} fxRate={fxRate} />
+                  <p className="mt-2 text-center text-xs text-slate-400">
+                    {dashboard.sector_coverage_pct.toFixed(0)}% of portfolio value classified
+                  </p>
+                </div>
+              )}
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-5">
               <div className="mb-2 flex items-center justify-between">

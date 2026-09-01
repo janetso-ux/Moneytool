@@ -87,6 +87,12 @@ class AllocationSlice(BaseModel):
     pct: float
 
 
+class SectorAllocationSlice(BaseModel):
+    label: str
+    value: float
+    pct: float
+
+
 class DashboardOut(BaseModel):
     total_value: float
     total_cost: float
@@ -94,6 +100,8 @@ class DashboardOut(BaseModel):
     total_gain_loss_pct: float
     holdings: List[HoldingWithMetrics]
     allocation: List[AllocationSlice]
+    sector_allocation: List[SectorAllocationSlice]
+    sector_coverage_pct: float
     prices_stale: bool
     usd_to_cad_rate: Optional[float] = None
 
