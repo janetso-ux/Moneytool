@@ -91,8 +91,7 @@ just calls relative `/api/...` paths — no CORS configuration to worry about.
 
 ## Notes
 
-- This is built for single-user local use: there's no authentication, and the
-  backend accepts requests from any origin so the Vite dev server can reach
-  it. Don't expose port 8000 or 5173 to the network.
+- This is built for single-user local use: there's no authentication, and CORS
+  is limited to localhost origins. Don't expose port 8000 or 5173 to the network.
 - `backend/data/portfolio.db` is the only file that matters for backups —
   copy it to preserve your holdings and report history.
