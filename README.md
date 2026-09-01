@@ -82,8 +82,9 @@ just calls relative `/api/...` paths — no CORS configuration to worry about.
   appears. (Run it from cron/Task Scheduler if you want a fully automatic
   daily snapshot.)
 - **Portfolio health check** — sends your holdings plus the latest research
-  summary for each one to Claude and returns a one-paragraph read on overall
-  performance and diversification.
+  summary for each one to Claude and returns a concise read on overall
+  performance plus 2–4 diversification ideas grounded in the portfolio's
+  actual position, asset-type, and sector weights.
 
 ## Data model
 

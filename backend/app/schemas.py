@@ -150,6 +150,7 @@ class ReportOut(BaseModel):
 
 class PortfolioSummaryOut(BaseModel):
     summary: str
+    diversification_recommendations: List[str] = Field(default_factory=list)
 
 
 class SnapshotOut(BaseModel):

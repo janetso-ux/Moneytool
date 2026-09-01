@@ -10,6 +10,7 @@ from sqlalchemy.pool import StaticPool
 from app.database import Base
 from app.models import AssetType, Holding, PriceCache
 from app.services.analytics import analyze_portfolio, calculate_risk_metrics
+from app.routers.portfolio import _portfolio_diagnostics
 
 
 class AnalyticsTests(unittest.TestCase):
@@ -49,6 +50,23 @@ class AnalyticsTests(unittest.TestCase):
         self.assertIsNotNone(result["beta"])
         self.assertGreaterEqual(result["benchmark_correlation"], -1)
         self.assertLessEqual(result["benchmark_correlation"], 1)
+
+    def test_portfolio_diagnostics_describe_concentration_and_sector_weights(self):
+        diagnostics = _portfolio_diagnostics([
+            {
+                "ticker": "AAA", "asset_type": "Stock", "sector": "Technology",
+                "market_value": 600,
+            },
+            {
+                "ticker": "BBB", "asset_type": "ETF", "sector": None,
+                "market_value": 400,
+            },
+        ])
+
+        self.assertEqual(diagnostics["largest_holding_pct"], 60)
+        self.assertEqual(diagnostics["top_three_pct"], 100)
+        self.assertEqual(diagnostics["asset_type_weights_pct"], {"Stock": 60, "ETF": 40})
+        self.assertEqual(diagnostics["sector_coverage_pct"], 60)
 
     @patch("app.services.analytics.enrich_holding_metadata", return_value=[])
     @patch("app.services.analytics.fetch_adjusted_close")

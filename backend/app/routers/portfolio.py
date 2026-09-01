@@ -21,6 +21,50 @@ CSV_FIELDS = [
 ]
 
 
+def _portfolio_diagnostics(holdings_context: list[dict]) -> dict:
+    priced = [holding for holding in holdings_context if holding["market_value"] is not None]
+    total_value = sum(holding["market_value"] for holding in priced)
+    if total_value <= 0:
+        return {
+            "priced_portfolio_value": 0,
+            "largest_holding_pct": 0,
+            "top_three_pct": 0,
+            "top_positions": [],
+            "asset_type_weights_pct": {},
+            "sector_weights_pct": {},
+            "sector_coverage_pct": 0,
+        }
+
+    asset_values: dict[str, float] = {}
+    sector_values: dict[str, float] = {}
+    sector_covered = 0.0
+    positions = []
+    for holding in priced:
+        value = holding["market_value"]
+        asset = holding["asset_type"]
+        sector = holding.get("sector") or "Unknown"
+        asset_values[asset] = asset_values.get(asset, 0.0) + value
+        sector_values[sector] = sector_values.get(sector, 0.0) + value
+        if sector != "Unknown":
+            sector_covered += value
+        positions.append({"ticker": holding["ticker"], "pct": value / total_value * 100})
+    positions.sort(key=lambda item: -item["pct"])
+
+    return {
+        "priced_portfolio_value": round(total_value, 2),
+        "largest_holding_pct": round(positions[0]["pct"], 1),
+        "top_three_pct": round(sum(item["pct"] for item in positions[:3]), 1),
+        "top_positions": [{**item, "pct": round(item["pct"], 1)} for item in positions[:5]],
+        "asset_type_weights_pct": {
+            label: round(value / total_value * 100, 1) for label, value in asset_values.items()
+        },
+        "sector_weights_pct": {
+            label: round(value / total_value * 100, 1) for label, value in sector_values.items()
+        },
+        "sector_coverage_pct": round(sector_covered / total_value * 100, 1),
+    }
+
+
 @router.get("/export")
 def export_csv(db: Session = Depends(get_db)):
     holdings = db.query(Holding).order_by(Holding.ticker).all()
@@ -196,10 +240,14 @@ def get_portfolio_summary(db: Session = Depends(get_db)):
                 })
 
     try:
-        summary = summarize_portfolio(holdings_context, report_summaries)
+        result = summarize_portfolio(
+            holdings_context,
+            report_summaries,
+            _portfolio_diagnostics(holdings_context),
+        )
     except ClaudeNotConfiguredError as e:
         raise HTTPException(400, str(e))
     except Exception as e:
         raise HTTPException(502, f"Claude summary failed: {e}")
 
-    return PortfolioSummaryOut(summary=summary)
+    return PortfolioSummaryOut(**result)

@@ -50,6 +50,7 @@ export default function App() {
   const [researchInboxOpen, setResearchInboxOpen] = useState(false)
 
   const [summary, setSummary] = useState(null)
+  const [diversificationRecommendations, setDiversificationRecommendations] = useState([])
   const [summaryLoading, setSummaryLoading] = useState(false)
   const [summaryError, setSummaryError] = useState(null)
 
@@ -122,6 +123,7 @@ export default function App() {
     try {
       const res = await getPortfolioSummary()
       setSummary(res.summary)
+      setDiversificationRecommendations(res.diversification_recommendations || [])
     } catch (err) {
       setSummaryError(apiErrorMessage(err))
     } finally {
@@ -298,6 +300,16 @@ export default function App() {
             </div>
             {summaryError && <p className="text-sm text-red-600">{summaryError}</p>}
             {summary && <p className="text-sm leading-relaxed text-slate-700">{summary}</p>}
+            {diversificationRecommendations.length > 0 && (
+              <div className="mt-4 rounded-lg bg-indigo-50 px-4 py-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">Diversification ideas</p>
+                <ul className="mt-2 list-disc space-y-1.5 pl-4 text-sm text-slate-700">
+                  {diversificationRecommendations.map((recommendation) => (
+                    <li key={recommendation}>{recommendation}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {!summary && !summaryError && (
               <p className="text-sm text-slate-400">
                 Sends your holdings + latest research summaries to Claude for a one-paragraph read.
