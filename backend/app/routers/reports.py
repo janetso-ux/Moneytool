@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Holding, Report
 from app.schemas import ReportAnalysis, ReportCreate, ReportOut
-from app.services.claude_client import ClaudeNotConfiguredError, analyze_report
+from app.services.claude_client import analyze_report
 from app.services.pdf_extract import extract_text_from_pdf
 
 router = APIRouter(prefix="/api/holdings/{holding_id}/reports", tags=["reports"])
@@ -18,7 +18,7 @@ def _to_report_out(report: Report) -> ReportOut:
     if report.analysis_json:
         try:
             analysis = ReportAnalysis(**json.loads(report.analysis_json))
-        except (json.JSONDecodeError, TypeError):
+        except (ValueError, TypeError):
             analysis = None
     return ReportOut(
         id=report.id,
@@ -47,7 +47,7 @@ def _run_analysis_and_save(
     # failure must not discard a report the user is trying to archive.
     try:
         analysis = analyze_report(raw_text)
-    except (ClaudeNotConfiguredError, Exception):
+    except Exception:
         analysis = None
 
     report = Report(
