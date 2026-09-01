@@ -105,3 +105,24 @@ async def create_report_from_file(
 
     report = _run_analysis_and_save(holding_id, raw_text, filename, db)
     return _to_report_out(report)
+
+
+@router.post("/{report_id}/analyze", response_model=ReportOut)
+def retry_report_analysis(
+    holding_id: int, report_id: int, db: Session = Depends(get_db)
+):
+    report = (
+        db.query(Report)
+        .filter(Report.id == report_id, Report.holding_id == holding_id)
+        .one_or_none()
+    )
+    if not report:
+        raise HTTPException(404, "Report not found")
+    try:
+        analysis = analyze_report(report.raw_text)
+    except Exception:
+        raise HTTPException(502, "AI analysis is currently unavailable; the report remains archived")
+    report.analysis_json = json.dumps(analysis)
+    db.commit()
+    db.refresh(report)
+    return _to_report_out(report)

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { createReportFromFile, createReportFromText, listReports, apiErrorMessage } from '../api'
+import { analyzeArchivedReport, createReportFromFile, createReportFromText, listReports, apiErrorMessage } from '../api'
 
 function RatingBadge({ rating }) {
   if (!rating) return null
@@ -18,7 +18,7 @@ function RatingBadge({ rating }) {
   )
 }
 
-function AnalysisCard({ report }) {
+function AnalysisCard({ report, onRetry, retrying }) {
   const a = report.analysis
   return (
     <div className="rounded-lg border border-slate-200 p-4">
@@ -72,7 +72,18 @@ function AnalysisCard({ report }) {
           ))}
         </div>
       )}
-      {!a && <p className="text-sm italic text-amber-600">Report archived; AI analysis is not available yet.</p>}
+      {!a && (
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm italic text-amber-600">Report archived; AI analysis is not available yet.</p>
+          <button
+            onClick={() => onRetry(report)}
+            disabled={retrying}
+            className="shrink-0 rounded-md bg-amber-50 px-2 py-1 text-xs font-medium text-amber-700 hover:bg-amber-100 disabled:opacity-50"
+          >
+            {retrying ? 'Retrying…' : 'Retry analysis'}
+          </button>
+        </div>
+      )}
     </div>
   )
 }
@@ -82,6 +93,7 @@ export default function ReportsModal({ holding, onClose }) {
   const [loading, setLoading] = useState(true)
   const [text, setText] = useState('')
   const [analyzing, setAnalyzing] = useState(false)
+  const [retryingId, setRetryingId] = useState(null)
   const [error, setError] = useState(null)
 
   const load = () => {
@@ -125,6 +137,19 @@ export default function ReportsModal({ holding, onClose }) {
       setError(apiErrorMessage(err))
     } finally {
       setAnalyzing(false)
+    }
+  }
+
+  const handleRetry = async (report) => {
+    setRetryingId(report.id)
+    setError(null)
+    try {
+      const updated = await analyzeArchivedReport(holding.id, report.id)
+      setReports((current) => current.map((item) => (item.id === updated.id ? updated : item)))
+    } catch (err) {
+      setError(apiErrorMessage(err))
+    } finally {
+      setRetryingId(null)
     }
   }
 
@@ -175,7 +200,7 @@ export default function ReportsModal({ holding, onClose }) {
           ) : (
             <div className="space-y-4">
               {reports.map((r) => (
-                <AnalysisCard key={r.id} report={r} />
+                <AnalysisCard key={r.id} report={r} onRetry={handleRetry} retrying={retryingId === r.id} />
               ))}
             </div>
           )}

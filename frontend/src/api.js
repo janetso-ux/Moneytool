@@ -27,6 +27,8 @@ export const createReportFromFile = (holdingId, file) => {
     })
     .then((r) => r.data)
 }
+export const analyzeArchivedReport = (holdingId, reportId) =>
+  client.post(`/holdings/${holdingId}/reports/${reportId}/analyze`).then((r) => r.data)
 
 // ---------- Portfolio ----------
 export const getPortfolioSummary = () => client.get('/portfolio/summary').then((r) => r.data)
