@@ -23,6 +23,7 @@ export default function PortfolioAnalysis({ onAnalysisComplete, currency = 'USD'
   const [benchmark, setBenchmark] = useState('SPY')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const [expanded, setExpanded] = useState(true)
 
   const load = async (refreshMetadata = false) => {
     setLoading(true)
@@ -45,36 +46,51 @@ export default function PortfolioAnalysis({ onAnalysisComplete, currency = 'USD'
           <h2 className="text-sm font-semibold text-slate-700">Portfolio risk & exposure</h2>
           <p className="mt-1 text-xs text-slate-400">One-year market risk, concentration, sector, country, and currency breakdowns.</p>
         </div>
-        <div className="flex items-end gap-2">
-          <label className="text-xs text-slate-500">
-            Benchmark
-            <input
-              value={benchmark}
-              onChange={(event) => setBenchmark(event.target.value)}
-              maxLength={30}
-              className="ml-2 w-20 rounded-md border border-slate-300 px-2 py-1.5 uppercase text-slate-700"
-            />
-          </label>
+        <div className="flex flex-wrap items-end gap-2">
+          {expanded && (
+            <>
+              <label className="text-xs text-slate-500">
+                Benchmark
+                <input
+                  value={benchmark}
+                  onChange={(event) => setBenchmark(event.target.value)}
+                  maxLength={30}
+                  className="ml-2 w-20 rounded-md border border-slate-300 px-2 py-1.5 uppercase text-slate-700"
+                />
+              </label>
+              <button
+                onClick={() => load(false)}
+                disabled={loading}
+                className="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+              >
+                {loading ? 'Calculating…' : analysis ? 'Refresh analysis' : 'Run analysis'}
+              </button>
+            </>
+          )}
           <button
-            onClick={() => load(false)}
-            disabled={loading}
-            className="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+            type="button"
+            onClick={() => setExpanded((value) => !value)}
+            aria-expanded={expanded}
+            aria-controls="portfolio-analysis-details"
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
           >
-            {loading ? 'Calculating…' : analysis ? 'Refresh analysis' : 'Run analysis'}
+            {expanded ? 'Hide details ▲' : 'Show details ▼'}
           </button>
         </div>
       </div>
 
-      {error && <p className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
-      {!analysis && !error && (
-        <div className="mt-5 rounded-lg border border-dashed border-slate-300 px-5 py-8 text-center">
-          <p className="text-sm text-slate-500">Run analysis to fetch market history and classify your holdings.</p>
-          <p className="mt-1 text-xs text-slate-400">The first run can take a few seconds.</p>
-        </div>
-      )}
+      {expanded && (
+        <div id="portfolio-analysis-details">
+          {error && <p className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
+          {!analysis && !error && (
+            <div className="mt-5 rounded-lg border border-dashed border-slate-300 px-5 py-8 text-center">
+              <p className="text-sm text-slate-500">Run analysis to fetch market history and classify your holdings.</p>
+              <p className="mt-1 text-xs text-slate-400">The first run can take a few seconds.</p>
+            </div>
+          )}
 
-      {analysis && (
-        <div className="mt-5 space-y-5">
+          {analysis && (
+            <div className="mt-5 space-y-5">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <RiskTile label="Annualized volatility" value={metric(analysis.risk.annualized_volatility_pct, '%')} note="Daily returns, annualized" />
             <RiskTile label="Maximum drawdown" value={metric(analysis.risk.max_drawdown_pct, '%')} note="Largest peak-to-trough decline" tone={analysis.risk.max_drawdown_pct == null ? undefined : 'bad'} />
@@ -111,6 +127,8 @@ export default function PortfolioAnalysis({ onAnalysisComplete, currency = 'USD'
               {analysis.warnings.map((warning) => <li key={warning}>{warning}</li>)}
             </ul>
           </div>
+            </div>
+          )}
         </div>
       )}
     </section>
